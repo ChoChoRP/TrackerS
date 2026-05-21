@@ -1,0 +1,496 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tracker Gaji & Kerja</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        ::-webkit-scrollbar { width: 0px; background: transparent; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased">
+
+    <div class="max-w-md mx-auto bg-white min-h-screen shadow-xl relative pb-20">
+        
+        <div class="bg-blue-600 text-white p-4 rounded-b-2xl shadow-md sticky top-0 z-10">
+            <h1 class="text-xl font-bold text-center"><i class="fas fa-wallet mr-2"></i> Tracker GajiKu</h1>
+            <div class="text-center mt-2">
+                <span class="text-sm opacity-80">Total Pendapatan</span>
+                <div class="text-2xl font-bold tracking-tight" id="display-total-gaji">0</div>
+            </div>
+        </div>
+
+        <div class="flex border-b border-gray-200 mt-4 px-2">
+            <button onclick="switchTab('catat')" class="tab-btn flex-1 py-3 text-center text-sm font-semibold border-b-2 border-blue-600 text-blue-600" id="btn-catat">
+                <i class="fas fa-clock mb-1 block"></i> Catat
+            </button>
+            <button onclick="switchTab('riwayat')" class="tab-btn flex-1 py-3 text-center text-sm font-semibold text-gray-500 border-b-2 border-transparent" id="btn-riwayat">
+                <i class="fas fa-list mb-1 block"></i> Riwayat
+            </button>
+            <button onclick="switchTab('pengaturan')" class="tab-btn flex-1 py-3 text-center text-sm font-semibold text-gray-500 border-b-2 border-transparent" id="btn-pengaturan">
+                <i class="fas fa-cog mb-1 block"></i> Atur
+            </button>
+            <button onclick="switchTab('data')" class="tab-btn flex-1 py-3 text-center text-sm font-semibold text-gray-500 border-b-2 border-transparent" id="btn-data">
+                <i class="fas fa-database mb-1 block"></i> Data
+            </button>
+        </div>
+
+        <div class="p-5">
+            
+            <div id="tab-catat" class="tab-content active">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-bold text-gray-800" id="judul-form">Catat Jam Kerja Baru</h2>
+                    <span id="badge-edit" class="hidden bg-amber-100 text-amber-800 text-xs font-semibold px-2.5 py-0.5 rounded border border-amber-300">Mode Edit</span>
+                </div>
+                
+                <form id="form-kerja" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Tanggal</label>
+                        <input type="date" id="input-tanggal" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" required>
+                    </div>
+                    <div class="flex space-x-4">
+                        <div class="flex-1">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Jam Masuk</label>
+                            <input type="time" id="input-masuk" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" required>
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Jam Pulang</label>
+                            <input type="time" id="input-pulang" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Istirahat (Menit)</label>
+                        <input type="number" id="input-istirahat" value="60" min="0" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    
+                    <div class="flex flex-col space-y-2 pt-2">
+                        <button type="submit" id="btn-submit-form" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl shadow-lg hover:bg-blue-700 active:transform active:scale-95 transition">
+                            <i class="fas fa-save mr-2"></i> Simpan Catatan
+                        </button>
+                        <button type="button" id="btn-batal-edit" onclick="batalEdit()" class="hidden w-full bg-gray-200 text-gray-700 font-bold py-3 rounded-xl hover:bg-gray-300 transition">
+                            Batal Edit
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div id="tab-riwayat" class="tab-content">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-bold text-gray-800">Riwayat Kerja</h2>
+                    <button onclick="clearHistory()" class="text-sm text-red-500 font-semibold"><i class="fas fa-trash"></i> Hapus Semua</button>
+                </div>
+                <div id="list-riwayat" class="space-y-4">
+                    </div>
+            </div>
+
+            <div id="tab-pengaturan" class="tab-content">
+                <h2 class="text-lg font-bold mb-4 text-gray-800">Pengaturan Gaji</h2>
+                <div class="space-y-4 bg-gray-50 p-4 rounded-xl border border-gray-100 shadow-sm">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Mata Uang</label>
+                        <input type="text" id="set-mata-uang" class="w-full p-3 border border-gray-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Sistem Gaji</label>
+                        <select id="set-tipe-gaji" class="w-full p-3 border border-gray-300 rounded-lg bg-white">
+                            <option value="perjam">Per Jam</option>
+                            <option value="perhari">Per Hari</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Nominal Gaji (Pokok)</label>
+                        <input type="number" id="set-gaji-pokok" class="w-full p-3 border border-gray-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Jam Kerja Normal / Hari</label>
+                        <input type="number" id="set-jam-standar" class="w-full p-3 border border-gray-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Persentase Tambahan Lembur (%)</label>
+                        <input type="number" id="set-lembur-persen" class="w-full p-3 border border-gray-300 rounded-lg">
+                    </div>
+                    <button onclick="simpanPengaturan()" class="w-full bg-gray-800 text-white font-bold py-3 rounded-lg shadow mt-2">
+                        Simpan Pengaturan
+                    </button>
+                </div>
+            </div>
+
+            <div id="tab-data" class="tab-content">
+                <h2 class="text-lg font-bold mb-2 text-gray-800">Backup / Restore Teks</h2>
+                <p class="text-sm text-gray-600 mb-4">Salin teks di bawah ini untuk cadangan, atau tempel kode lama Anda untuk mengembalikan data.</p>
+                <textarea id="data-textarea" rows="10" class="w-full p-3 border border-gray-300 rounded-xl text-xs font-mono bg-gray-50 mb-3 focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+                <div class="flex space-x-3">
+                    <button onclick="salinDataTeks()" class="flex-1 bg-green-500 text-white font-bold py-3 rounded-xl shadow-md">
+                        <i class="fas fa-copy"></i> Copy Teks
+                    </button>
+                    <button onclick="imporDataTeks()" class="flex-1 bg-blue-600 text-white font-bold py-3 rounded-xl shadow-md">
+                        <i class="fas fa-download"></i> Load Teks
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <div id="custom-alert" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+            <div class="bg-white p-6 rounded-2xl shadow-2xl max-w-sm w-[90%]">
+                <h3 class="text-lg font-bold mb-2" id="alert-title">Info</h3>
+                <p class="text-gray-600 mb-5" id="alert-message"></p>
+                <button onclick="closeAlert()" class="w-full bg-blue-600 text-white font-bold py-2 rounded-lg">Tutup</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- State Management ---
+        let appData = {
+            pengaturan: {
+                mataUang: "Rp",
+                tipeGaji: "perhari",
+                gajiPokok: 100000,
+                jamStandar: 8,
+                lemburPersen: 25
+            },
+            riwayat: []
+        };
+        
+        let idSedangDiedit = null; // Menyimpan ID jika sedang dalam mode edit
+
+        // --- Initialization ---
+        window.onload = () => {
+            setDefaultTanggal();
+            
+            const savedData = localStorage.getItem('salaryTrackerData');
+            if (savedData) {
+                try {
+                    appData = JSON.parse(savedData);
+                } catch (e) {
+                    console.error("Gagal memuat data", e);
+                }
+            }
+            updateUI();
+        };
+
+        function setDefaultTanggal() {
+            const hariIni = new Date();
+            const yyyy = hariIni.getFullYear();
+            const mm = String(hariIni.getMonth() + 1).padStart(2, '0');
+            const dd = String(hariIni.getDate()).padStart(2, '0');
+            document.getElementById('input-tanggal').value = `${yyyy}-${mm}-${dd}`;
+        }
+
+        function simpanKeStorage() {
+            localStorage.setItem('salaryTrackerData', JSON.stringify(appData));
+            updateUI();
+        }
+
+        // --- Perhitungan Gaji ---
+        function hitungGaji(durasiJam) {
+            let { tipeGaji, gajiPokok, jamStandar, lemburPersen } = appData.pengaturan;
+            let gajiNormal = 0;
+            let gajiLembur = 0;
+            let jamLembur = 0;
+            let jamNormalKerja = Math.min(durasiJam, jamStandar);
+
+            if (durasiJam > jamStandar) {
+                jamLembur = durasiJam - jamStandar;
+            }
+
+            let ratePerJam = 0;
+            if (tipeGaji === 'perjam') {
+                ratePerJam = gajiPokok;
+                gajiNormal = jamNormalKerja * ratePerJam;
+            } else if (tipeGaji === 'perhari') {
+                ratePerJam = gajiPokok / jamStandar; 
+                gajiNormal = gajiPokok; 
+            }
+
+            if (jamLembur > 0) {
+                let rateLembur = ratePerJam + (ratePerJam * (lemburPersen / 100));
+                gajiLembur = jamLembur * rateLembur;
+            }
+
+            return {
+                jamNormal: jamNormalKerja,
+                jamLembur: jamLembur,
+                totalJam: durasiJam,
+                upahNormal: gajiNormal,
+                upahLembur: gajiLembur,
+                totalUpah: gajiNormal + gajiLembur
+            };
+        }
+
+        // --- Form Submission (Simpan / Perbarui) ---
+        document.getElementById('form-kerja').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const tanggal = document.getElementById('input-tanggal').value;
+            const jamMasuk = document.getElementById('input-masuk').value;
+            const jamPulang = document.getElementById('input-pulang').value;
+            const istirahatMenit = parseInt(document.getElementById('input-istirahat').value) || 0;
+
+            const dMasuk = new Date(`${tanggal}T${jamMasuk}`);
+            let dPulang = new Date(`${tanggal}T${jamPulang}`);
+
+            if (dPulang < dMasuk) {
+                dPulang.setDate(dPulang.getDate() + 1);
+            }
+
+            const selisihMs = dPulang - dMasuk;
+            let durasiJam = (selisihMs / (1000 * 60 * 60)) - (istirahatMenit / 60);
+
+            if (durasiJam <= 0) {
+                showAlert("Waktu Tidak Valid", "Durasi kerja kosong setelah dipotong istirahat.");
+                return;
+            }
+
+            const kalkulasi = hitungGaji(durasiJam);
+
+            if (idSedangDiedit !== null) {
+                // Mode Update / Edit
+                const index = appData.riwayat.findIndex(r => r.id === idSedangDiedit);
+                if (index !== -1) {
+                    appData.riwayat[index] = {
+                        id: idSedangDiedit,
+                        tanggal,
+                        jamMasuk,
+                        jamPulang,
+                        istirahatMenit,
+                        hasil: kalkulasi
+                    };
+                    showAlert("Berhasil", "Data kerja berhasil diperbarui!");
+                }
+                resetFormMode();
+            } else {
+                // Mode Tambah Baru
+                const recordBaru = {
+                    id: Date.now(),
+                    tanggal,
+                    jamMasuk,
+                    jamPulang,
+                    istirahatMenit,
+                    hasil: kalkulasi
+                };
+                appData.riwayat.unshift(recordBaru);
+                showAlert("Berhasil", "Data kerja berhasil disimpan!");
+            }
+
+            appData.riwayat.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+            simpanKeStorage();
+            
+            // Reset fields
+            document.getElementById('form-kerja').reset();
+            setDefaultTanggal();
+            document.getElementById('input-istirahat').value = 60;
+        });
+
+        // --- Fitur Memasukkan Data ke Form untuk di-Edit ---
+        function editRecord(id) {
+            const record = appData.riwayat.find(r => r.id === id);
+            if (!record) return;
+
+            idSedangDiedit = id;
+
+            // Masukkan data lama ke dalam Input Form
+            document.getElementById('input-tanggal').value = record.tanggal;
+            document.getElementById('input-masuk').value = record.jamMasuk;
+            document.getElementById('input-pulang').value = record.jamPulang;
+            document.getElementById('input-istirahat').value = record.istirahatMenit;
+
+            // Mengubah tampilan form menjadi mode edit
+            document.getElementById('judul-form').innerText = "Edit Riwayat Kerja";
+            document.getElementById('badge-edit').classList.remove('hidden');
+            document.getElementById('btn-submit-form').innerHTML = `<i class="fas fa-check mr-2"></i> Perbarui Catatan`;
+            document.getElementById('btn-submit-form').className = "w-full bg-amber-500 text-white font-bold py-3 rounded-xl shadow-lg hover:bg-amber-600 transition";
+            document.getElementById('btn-batal-edit').classList.remove('hidden');
+
+            // Pindah otomatis ke Tab Catat agar user bisa melihat formnya
+            switchTab('catat');
+        }
+
+        function batalEdit() {
+            resetFormMode();
+            document.getElementById('form-kerja').reset();
+            setDefaultTanggal();
+            document.getElementById('input-istirahat').value = 60;
+        }
+
+        function resetFormMode() {
+            idSedangDiedit = null;
+            document.getElementById('judul-form').innerText = "Catat Jam Kerja Baru";
+            document.getElementById('badge-edit').classList.add('hidden');
+            document.getElementById('btn-submit-form').innerHTML = `<i class="fas fa-save mr-2"></i> Simpan Catatan`;
+            document.getElementById('btn-submit-form').className = "w-full bg-blue-600 text-white font-bold py-3 rounded-xl shadow-lg hover:bg-blue-700 transition";
+            document.getElementById('btn-batal-edit').classList.add('hidden');
+        }
+
+        function hapusRecord(id) {
+            appData.riwayat = appData.riwayat.filter(r => r.id !== id);
+            if (idSedangDiedit === id) resetFormMode();
+            simpanKeStorage();
+        }
+
+        function clearHistory() {
+            appData.riwayat = [];
+            resetFormMode();
+            simpanKeStorage();
+            showAlert("Dihapus", "Semua riwayat berhasil dihapus.");
+        }
+
+        function simpanPengaturan() {
+            appData.pengaturan.mataUang = document.getElementById('set-mata-uang').value;
+            appData.pengaturan.tipeGaji = document.getElementById('set-tipe-gaji').value;
+            appData.pengaturan.gajiPokok = parseFloat(document.getElementById('set-gaji-pokok').value) || 0;
+            appData.pengaturan.jamStandar = parseFloat(document.getElementById('set-jam-standar').value) || 8;
+            appData.pengaturan.lemburPersen = parseFloat(document.getElementById('set-lembur-persen').value) || 0;
+            
+            // Rekalkulasi otomatis seluruh riwayat mengikuti aturan baru
+            appData.riwayat = appData.riwayat.map(record => {
+                record.hasil = hitungGaji(record.hasil.totalJam);
+                return record;
+            });
+
+            simpanKeStorage();
+            showAlert("Berhasil", "Pengaturan diubah & semua riwayat dihitung ulang.");
+        }
+
+        // --- Backup & Restore ---
+        function updateTextareaData() {
+            document.getElementById('data-textarea').value = JSON.stringify(appData, null, 2);
+        }
+
+        function salinDataTeks() {
+            const texArea = document.getElementById('data-textarea');
+            updateTextareaData();
+            try {
+                texArea.select();
+                document.execCommand('copy');
+                showAlert("Sukses", "Data teks disalin! Simpan teks ini di catatan HP Anda.");
+            } catch (err) {
+                showAlert("Gagal", "Silakan blok semua teks di kolom secara manual lalu salin.");
+            }
+        }
+
+        function imporDataTeks() {
+            const teks = document.getElementById('data-textarea').value;
+            try {
+                const parsed = JSON.parse(teks);
+                if (parsed && parsed.pengaturan && parsed.riwayat) {
+                    appData = parsed;
+                    resetFormMode();
+                    simpanKeStorage();
+                    showAlert("Sukses", "Data dari catatan eksternal berhasil dimuat kembali!");
+                } else {
+                    showAlert("Format Salah", "Struktur teks tidak dikenal.");
+                }
+            } catch (err) {
+                showAlert("Error Parsing", "Teks bukan data yang valid.");
+            }
+        }
+
+        // --- Render UI ---
+        function updateUI() {
+            document.getElementById('set-mata-uang').value = appData.pengaturan.mataUang;
+            document.getElementById('set-tipe-gaji').value = appData.pengaturan.tipeGaji;
+            document.getElementById('set-gaji-pokok').value = appData.pengaturan.gajiPokok;
+            document.getElementById('set-jam-standar').value = appData.pengaturan.jamStandar;
+            document.getElementById('set-lembur-persen').value = appData.pengaturan.lemburPersen;
+
+            const listEl = document.getElementById('list-riwayat');
+            listEl.innerHTML = '';
+            
+            let totalSemuaPendapatan = 0;
+            const mu = appData.pengaturan.mataUang;
+
+            appData.riwayat.forEach(item => {
+                totalSemuaPendapatan += item.hasil.totalUpah;
+                const formatUang = (num) => Math.round(num).toLocaleString('id-ID');
+                
+                const dateObj = new Date(item.tanggal);
+                const tglString = dateObj.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+
+                const card = document.createElement('div');
+                card.className = "bg-white border border-gray-200 rounded-xl p-4 shadow-sm relative";
+                card.innerHTML = `
+                    <div class="absolute top-4 right-4 flex space-x-3 text-gray-400">
+                        <button onclick="editRecord(${item.id})" class="hover:text-amber-500" title="Edit Data">
+                            <i class="fas fa-edit text-base"></i>
+                        </button>
+                        <button onclick="hapusRecord(${item.id})" class="hover:text-red-500" title="Hapus Data">
+                            <i class="fas fa-trash-alt text-base"></i>
+                        </button>
+                    </div>
+
+                    <div class="text-sm text-gray-500 mb-1"><i class="fas fa-calendar-alt"></i> ${tglString}</div>
+                    <div class="flex justify-between items-end mb-2">
+                        <div>
+                            <div class="text-lg font-bold text-gray-800">${item.jamMasuk} - ${item.jamPulang}</div>
+                            <div class="text-xs text-gray-500">Istirahat: ${item.istirahatMenit} mnt</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xs text-gray-500">Total Jam</div>
+                            <div class="font-bold text-blue-600">${item.hasil.totalJam.toFixed(1)} Jam</div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-slate-50 p-3 rounded-lg text-sm mt-3 border border-slate-100">
+                        <div class="flex justify-between mb-1">
+                            <span class="text-gray-600">Gaji Pokok (${item.hasil.jamNormal.toFixed(1)}j):</span>
+                            <span class="font-medium">${mu} ${formatUang(item.hasil.upahNormal)}</span>
+                        </div>
+                        ${item.hasil.jamLembur > 0 ? `
+                        <div class="flex justify-between mb-1 text-green-700">
+                            <span>Lembur (${item.hasil.jamLembur.toFixed(1)}j):</span>
+                            <span class="font-medium">+ ${mu} ${formatUang(item.hasil.upahLembur)}</span>
+                        </div>
+                        ` : ''}
+                        <div class="flex justify-between mt-2 pt-2 border-t border-gray-200 font-bold text-gray-800 text-base">
+                            <span>Total Hari Ini:</span>
+                            <span>${mu} ${formatUang(item.hasil.totalUpah)}</span>
+                        </div>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+
+            if (appData.riwayat.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-8 text-gray-400"><i class="fas fa-box-open text-4xl mb-2"></i><br>Belum ada riwayat kerja.</div>`;
+            }
+
+            document.getElementById('display-total-gaji').innerText = `${mu} ${Math.round(totalSemuaPendapatan).toLocaleString('id-ID')}`;
+            updateTextareaData();
+        }
+
+        // --- Navigation ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('border-blue-600', 'text-blue-600');
+                el.classList.add('border-transparent', 'text-gray-500');
+            });
+
+            document.getElementById('tab-' + tabId).classList.add('active');
+            const btn = document.getElementById('btn-' + tabId);
+            btn.classList.remove('border-transparent', 'text-gray-500');
+            btn.classList.add('border-blue-600', 'text-blue-600');
+        }
+
+        // --- Custom Alert ---
+        function showAlert(title, message) {
+            document.getElementById('alert-title').innerText = title;
+            document.getElementById('alert-message').innerText = message;
+            document.getElementById('custom-alert').classList.remove('hidden');
+        }
+        function closeAlert() {
+            document.getElementById('custom-alert').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
+
